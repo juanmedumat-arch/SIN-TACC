@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIN TACC BURGER · Control de facturación</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1d1d1b; --muted:#6b6a63; --line:#e2e0d8;
+  --accent:#1f5f4a; --ok:#2e7d4f; --warn:#b7791f; --bad:#b83232;
+  --okbg:#e6f3ea; --warnbg:#fbf1dc; --badbg:#fae5e5; --track:#e8e6de;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161715; --card:#202220; --ink:#ecebe5; --muted:#9a998f; --line:#34362f;
+    --accent:#6fc2a0; --ok:#6fcf93; --warn:#e3b45a; --bad:#ef7b7b;
+    --okbg:#1c2e24; --warnbg:#33290f; --badbg:#3a1d1d; --track:#34362f;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161715; --card:#202220; --ink:#ecebe5; --muted:#9a998f; --line:#34362f;
+  --accent:#6fc2a0; --ok:#6fcf93; --warn:#e3b45a; --bad:#ef7b7b;
+  --okbg:#1c2e24; --warnbg:#33290f; --badbg:#3a1d1d; --track:#34362f;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+main{max-width:860px;margin:0 auto;padding:20px 16px 40px}
+.brand{letter-spacing:.14em;font-weight:800;font-size:1.6rem;margin:.2rem 0 0}
+.sub{color:var(--muted);margin:2px 0 18px;font-size:.95rem}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+@media (max-width:640px){.cards{grid-template-columns:1fr}}
+.pc{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;text-align:left;cursor:pointer;font:inherit;color:inherit;width:100%}
+.pc.sel{border-color:var(--accent)}
+.pc .n{font-weight:700;font-size:1.05rem}
+.pc .c{color:var(--muted);font-size:.8rem}
+.pc .big{font-size:1.45rem;font-weight:700;letter-spacing:-.02em;margin:8px 0 0}
+.pc .l{font-size:.78rem;color:var(--muted)}
+.bar{height:10px;background:var(--track);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s}
+.s-warn .bar i{background:var(--warn)} .s-bad .bar i{background:var(--bad)}
+.tag{display:inline-block;font-size:.75rem;padding:2px 8px;border-radius:99px;margin-top:6px;background:var(--okbg);color:var(--ok)}
+.s-warn .tag{background:var(--warnbg);color:var(--warn)} .s-bad .tag{background:var(--badbg);color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:1.1rem;margin:0 0 4px}
+.hint{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media (max-width:520px){.row{grid-template-columns:1fr}}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+select,input{width:100%;padding:10px 12px;font-size:1rem;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-family:inherit}
+input:focus,select:focus,.pc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.months{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:640px){.months{grid-template-columns:repeat(2,1fr)}}
+.status{border-radius:12px;padding:14px 16px;margin-top:14px;border:1px solid var(--ok);background:var(--okbg)}
+.status.s-warn{border-color:var(--warn);background:var(--warnbg)}
+.status.s-bad{border-color:var(--bad);background:var(--badbg)}
+.status .l{font-size:.85rem;color:var(--muted)}
+.status .big{font-size:1.9rem;font-weight:700;letter-spacing:-.02em}
+.status p{margin:6px 0 0;font-size:.95rem}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+@media (max-width:520px){.grid{grid-template-columns:1fr}}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:1.1rem}
+.stat span{font-size:.8rem;color:var(--muted)}
+.pending{background:var(--warnbg);color:var(--warn);border-radius:9px;padding:8px 12px;font-size:.88rem;margin-bottom:12px}
+button.sec{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;margin-top:12px}
+button.sec:hover{border-color:var(--accent)}
+.note{color:var(--muted);font-size:.8rem;margin-top:14px}
+.infl{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:12px}
+@media (max-width:640px){.infl{grid-template-columns:repeat(2,1fr)}}
+.kn{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:.82rem;color:var(--muted)}
+.kn b{display:block;font-size:1.05rem;color:var(--ink)}
+.kn input{padding:6px 8px;font-size:1rem;margin-top:2px}
+.scen{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.scen button{margin-top:0}
+.ppl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+@media (max-width:640px){.ppl{grid-template-columns:1fr}}
+.ppl .stat span{display:block}
+.tbl{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;min-width:340px;font-size:.9rem}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.top button{margin-top:6px;white-space:nowrap}
+input[type=file]{padding:8px}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <h1 class="brand">SIN TACC BURGER</h1>
+      <p class="sub">Control de facturación de Monotributo · Período enero a diciembre 2026 · Escala vigente desde agosto 2026</p>
+    </div>
+    <button id="theme" class="sec" type="button">🌙 Oscuro</button>
+  </header>
+
+  <div class="cards" id="cards"></div>
+
+  <section class="card" id="detail">
+    <h2 id="dname"></h2>
+    <p class="hint">Facturación mes a mes (según la fecha de emisión de las facturas). Podés ajustar los valores para hacer simulaciones; los cambios quedan sólo en tu dispositivo.</p>
+    <div class="pending" id="pending" hidden></div>
+    <div class="row">
+      <div>
+        <label for="cat">Categoría</label>
+        <select id="cat"></select>
+      </div>
+      <div id="extraWrap">
+        <label for="extra">Acumulado sin detalle mensual</label>
+        <input id="extra" type="text" inputmode="decimal" placeholder="$ 0">
+      </div>
+    </div>
+    <div class="months" id="months"></div>
+
+    <div class="status" id="status" aria-live="polite">
+      <div class="l">Todavía puede facturar hasta el 31/12/2026</div>
+      <div class="big" id="avail"></div>
+      <div class="bar"><i id="fill"></i></div>
+      <div class="l" id="pct"></div>
+      <p id="msg"></p>
+    </div>
+
+    <div class="grid">
+      <div class="stat"><span>Tope anual de la categoría</span><b id="tope"></b></div>
+      <div class="stat"><span>Facturado en el período</span><b id="total"></b></div>
+      <div class="stat"><span>Promedio mensual permitido</span><b id="avg"></b></div>
+    </div>
+    <button class="sec" id="reset" type="button">Volver a los datos del Excel</button>
+  </section>
+
+  <section class="card" id="upl">
+    <h2>Actualizar con el Excel</h2>
+    <p class="hint">Subí el Excel de control de Mariano y Carolina y/o el de Belén. La página lee la tabla «Para Rectategorización» de la hoja 2026. El archivo se procesa en tu dispositivo y no se envía a ningún servidor.</p>
+    <input id="file" type="file" accept=".xlsx,.xls" multiple>
+    <div id="uplmsg" aria-live="polite"></div>
+    <button class="sec" id="dl" type="button">Descargar index.html actualizado</button>
+    <p class="hint" style="margin-top:10px">Lo que cargues acá lo ves sólo vos, en este dispositivo. Para que lo vean las demás, descargá el archivo y subilo a GitHub reemplazando index.html.</p>
+  </section>
+
+  <section class="card" id="proj">
+    <h2>Proyección de la próxima actualización de topes (febrero 2027)</h2>
+    <p class="hint">ARCA actualiza los topes cada seis meses con la inflación (IPC) del semestre. La actualización de agosto 2026 fue de 16,8%, igual a la inflación acumulada de enero a junio. La próxima tomaría julio a diciembre de 2026.</p>
+    <div class="infl" id="infl"></div>
+    <div class="scen" id="scen"></div>
+    <div class="status" style="margin-top:14px">
+      <div class="l">Aumento estimado de los topes</div>
+      <div class="big" id="pup"></div>
+      <p>Es una estimación: noviembre y diciembre son supuestos que podés cambiar.</p>
+    </div>
+    <div class="ppl" id="pp"></div>
+    <div class="tbl"><table id="ptbl"></table></div>
+    <p class="hint" style="margin-top:10px">Julio a octubre son datos del INDEC. Para noviembre y diciembre, el REM del Banco Central de octubre esperaba 1,7% y 1,8%, pero octubre salió en 2,2% (más de lo previsto) y algunas consultoras ven noviembre cerca del 2%. Si se repite lo de este año, el nuevo tope se aplicaría a la recategorización de enero y febrero de 2027, pero eso lo confirma ARCA.</p>
+  </section>
+
+  <p class="note">Datos cargados desde el Excel de control (actualización de diciembre 2026). Orientativo: ARCA también evalúa superficie, consumo de energía y alquileres, no sólo ingresos. Ante dudas, consultar con el contador.</p>
+</main>
+
+<script>
+(function(){
+  var SRC = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+  var DATA_VERSION = "2026-12-02";
+  var SCALE = {A:12009410.45,B:17595182.74,C:24670494.31,D:30628651.43,E:36028231.33,F:45151659.41,G:53995798.87,H:81924660.37,I:91699761.90,J:105012519.20,K:126610838.75};
+  var LETTERS = Object.keys(SCALE);
+  var MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+  var PEOPLE = /*DATA-START*/[
+    {id:"mariano", name:"Mariano", cat:"H", extra:0,
+     months:[4729723.99,6839252.00,5971127.68,271583,12575441.02,5133088.80,8917231.40,4502364.54,6058038.12,4659245.02,5338638.46,5084194.23]},
+    {id:"carolina", name:"Carolina", cat:"H", extra:0,
+     months:[7645591.62,4382245.23,7236955.72,7532286.41,4043907.90,4614978.39,3059636.35,4952558.81,3779505.70,4731185.98,3654605.07,7127488.36]},
+    {id:"belen", name:"Belén", cat:"E", extra:0,
+     months:[267500,0,257000,406500,3983864.78,5607208.33,3877900.78,5653221.20,6131057.08,4286069.88,5713741.46,1206314.58]}
+  ]/*DATA-END*/;
+  var KEY = "sintacc-burger-v1";
+  var fmt = new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0});
+  function money(n){return fmt.format(Math.round(n));}
+  function $(id){return document.getElementById(id);}
+  function toStr(v){return (v===null||v===undefined||v==="")?"":Number(v).toFixed(2).replace(".",",");}
+  function parse(s){
+    s=String(s||"").replace(/[^\d.,]/g,""); if(!s) return 0;
+    var hasC=s.indexOf(",")>=0, hasD=s.indexOf(".")>=0;
+    if(hasC){ s=s.replace(/\./g,"").replace(",","."); }
+    else if(hasD){ var p=s.split("."); if(p.length>2||p[p.length-1].length===3) s=s.replace(/\./g,""); }
+    var n=parseFloat(s); return isNaN(n)?0:n;
+  }
+
+  function fresh(){
+    var st={sel:"mariano",p:{},proj:{nov:"2,0",dic:"2,0"}};
+    PEOPLE.forEach(function(x){ st.p[x.id]={cat:x.cat,extra:toStr(x.extra),months:x.months.map(toStr)}; });
+    return st;
+  }
+  var state=fresh();
+  try{
+    var raw=localStorage.getItem(KEY);
+    if(raw){ var d=JSON.parse(raw); if(d&&d.v===DATA_VERSION&&d.state&&d.state.p){ state=d.state; } }
+  }catch(e){}
+  if(!state.proj){ state.proj={nov:"2,0",dic:"2,0"}; }
+  function save(){ try{ localStorage.setItem(KEY,JSON.stringify({v:DATA_VERSION,state:state})); }catch(e){} }
+
+  function person(id){ return PEOPLE.filter(function(x){return x.id===id;})[0]; }
+  function figures(id){
+    var s=state.p[id], tope=SCALE[s.cat];
+    var total=s.months.reduce(function(a,v){return a+parse(v);},0)+parse(s.extra);
+    var pct=tope>0?total/tope*100:0;
+    var cls=total>tope||pct>=90?"s-bad":(pct>=75?"s-warn":"");
+    return {tope:tope,total:total,left:tope-total,pct:pct,cls:cls};
+  }
+  function pctTxt(p){return p.toFixed(1).replace(".",",")+"%";}
+
+  function suggest(total){
+    for(var i=0;i<LETTERS.length;i++){ if(total<=SCALE[LETTERS[i]]) return LETTERS[i]; }
+    return null;
+  }
+
+  function renderCards(){
+    var box=$("cards"); box.innerHTML="";
+    PEOPLE.forEach(function(x){
+      var f=figures(x.id);
+      var b=document.createElement("button"); b.type="button";
+      b.className="pc "+f.cls+(state.sel===x.id?" sel":"");
+      var n=document.createElement("div"); n.className="n"; n.textContent=x.name;
+      var c=document.createElement("div"); c.className="c"; c.textContent="Categoría "+state.p[x.id].cat;
+      var l=document.createElement("div"); l.className="l"; l.style.marginTop="8px"; l.textContent="Puede facturar hasta fin de año";
+      var big=document.createElement("div"); big.className="big"; big.textContent=money(Math.max(0,f.left));
+      var bar=document.createElement("div"); bar.className="bar"; var i=document.createElement("i"); i.style.width=Math.min(100,f.pct)+"%"; bar.appendChild(i);
+      var t=document.createElement("span"); t.className="tag";
+      t.textContent = f.left<0 ? "Se pasó del tope" : (f.cls==="s-bad" ? "Muy cerca del límite" : (f.cls==="s-warn" ? "Atención" : "Va bien"));
+      var p=document.createElement("div"); p.className="l"; p.textContent="Usó el "+pctTxt(f.pct)+" del tope";
+      [n,c,l,big,bar,p,t].forEach(function(e){b.appendChild(e);});
+      b.addEventListener("click",function(){ state.sel=x.id; save(); renderAll(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderDetail(){
+    var x=person(state.sel), s=state.p[x.id];
+    $("dname").textContent=x.name;
+    var pend=$("pending");
+    if(x.pending){ pend.hidden=false; pend.textContent="El detalle mensual de "+x.name+" todavía no está cargado: se usa el total acumulado del Excel ("+money(parse(s.extra))+"). Cuando esté el detalle, se reemplaza."; }
+    else { pend.hidden=true; }
+    $("extraWrap").hidden = !x.pending && parse(s.extra)===0;
+    var sel=$("cat"); sel.innerHTML="";
+    LETTERS.forEach(function(l){ var o=document.createElement("option"); o.value=l; o.textContent="Categoría "+l+" · hasta "+money(SCALE[l]); sel.appendChild(o); });
+    sel.value=s.cat;
+    $("extra").value=s.extra;
+    var box=$("months"); box.innerHTML="";
+    MESES.forEach(function(m,i){
+      var w=document.createElement("div");
+      var l=document.createElement("label"); l.setAttribute("for","m"+i); l.textContent=m+(i===11?" (en curso)":"");
+      var inp=document.createElement("input"); inp.id="m"+i; inp.type="text"; inp.inputMode="decimal"; inp.placeholder="$ 0"; inp.value=s.months[i];
+      inp.addEventListener("input",function(){ s.months[i]=inp.value; save(); update(); });
+      w.appendChild(l); w.appendChild(inp); box.appendChild(w);
+    });
+    update();
+  }
+
+  function update(){
+    var x=person(state.sel), f=figures(x.id);
+    $("tope").textContent=money(f.tope);
+    $("total").textContent=money(f.total);
+    $("avg").textContent=money(f.tope/12);
+    $("avail").textContent=money(Math.max(0,f.left));
+    $("fill").style.width=Math.min(100,f.pct)+"%";
+    $("pct").textContent="Usó el "+pctTxt(f.pct)+" del tope anual";
+    var st=$("status"); st.className="status "+f.cls;
+    if(f.left<0){
+      var sg=suggest(f.total);
+      $("msg").textContent="Se pasó del tope por "+money(-f.left)+". "+(sg?"Con esta facturación le correspondería la categoría "+sg+".":"Supera el máximo del Monotributo: correspondería el Régimen General.");
+    } else if(f.cls==="s-bad"){ $("msg").textContent="Está muy cerca del límite. Conviene frenar o revisar con el contador antes de emitir más facturas."; }
+    else if(f.cls==="s-warn"){ $("msg").textContent="Ya usó buena parte del tope. Controlar lo que se factura hasta fin de año."; }
+    else { $("msg").textContent="Va bien: hay margen para seguir facturando dentro de la categoría."; }
+    renderCards();
+    renderProj();
+  }
+
+  var KNOWN=[["Julio",2.1],["Agosto",1.7],["Septiembre",1.9],["Octubre",2.2]];
+  var SCEN=[["REM Banco Central (1,7 / 1,8)","1,7","1,8"],["Consultoras (2,0 / 2,0)","2,0","2,0"],["Escenario alto (2,4 / 2,4)","2,4","2,4"]];
+  function projFactor(){
+    var f=1; KNOWN.forEach(function(k){ f*=1+k[1]/100; });
+    return f*(1+parse(state.proj.nov)/100)*(1+parse(state.proj.dic)/100);
+  }
+  function renderProj(){
+    var f=projFactor();
+    $("pup").textContent="+"+((f-1)*100).toFixed(1).replace(".",",")+"%";
+    var pp=$("pp"); pp.innerHTML="";
+    PEOPLE.forEach(function(x){
+      var fg=figures(x.id), cat=state.p[x.id].cat, est=SCALE[cat]*f, left=est-fg.total, pct=est>0?fg.total/est*100:0;
+      var d=document.createElement("div"); d.className="stat";
+      var s=document.createElement("span"); s.textContent=x.name+" · categoría "+cat;
+      var b=document.createElement("b"); b.textContent=left>=0?"Margen: "+money(left):"Pasado por "+money(-left);
+      var e=document.createElement("span"); e.textContent="Tope estimado "+money(est)+" · usaría el "+pctTxt(pct);
+      d.appendChild(s); d.appendChild(b); d.appendChild(e);
+      if(fg.left<0 && left>=0){ var w=document.createElement("span"); w.style.color="var(--warn)"; w.textContent="Hoy supera el tope vigente, pero entraría con el estimado."; d.appendChild(w); }
+      pp.appendChild(d);
+    });
+    var t=$("ptbl"); t.innerHTML="<tr><th>Cat.</th><th>Tope actual</th><th>Tope estimado</th></tr>";
+    LETTERS.forEach(function(l){
+      var tr=document.createElement("tr");
+      [l,money(SCALE[l]),money(SCALE[l]*f)].forEach(function(v){ var td=document.createElement("td"); td.textContent=v; tr.appendChild(td); });
+      t.appendChild(tr);
+    });
+  }
+  function syncProj(){ $("inov").value=state.proj.nov; $("idic").value=state.proj.dic; }
+  function initProj(){
+    var box=$("infl");
+    KNOWN.forEach(function(k){ var d=document.createElement("div"); d.className="kn"; d.textContent=k[0]; var b=document.createElement("b"); b.textContent=String(k[1]).replace(".",",")+"%"; d.appendChild(b); box.appendChild(d); });
+    [["Noviembre (est.)","inov","nov"],["Diciembre (est.)","idic","dic"]].forEach(function(c){
+      var d=document.createElement("div"); d.className="kn"; d.textContent=c[0];
+      var i=document.createElement("input"); i.id=c[1]; i.type="text"; i.inputMode="decimal";
+      i.addEventListener("input",function(){ state.proj[c[2]]=i.value; save(); renderProj(); });
+      d.appendChild(i); box.appendChild(d);
+    });
+    var sc=$("scen");
+    SCEN.forEach(function(s){ var b=document.createElement("button"); b.type="button"; b.className="sec"; b.textContent=s[0]; b.addEventListener("click",function(){ state.proj.nov=s[1]; state.proj.dic=s[2]; syncProj(); save(); renderProj(); }); sc.appendChild(b); });
+    syncProj(); renderProj();
+  }
+  function renderAll(){ renderCards(); renderDetail(); }
+
+  $("cat").addEventListener("change",function(){ state.p[state.sel].cat=this.value; save(); update(); });
+  $("extra").addEventListener("input",function(){ state.p[state.sel].extra=this.value; save(); update(); });
+  $("reset").addEventListener("click",function(){ var keep=state.sel; state=fresh(); state.sel=keep; save(); syncProj(); renderAll(); });
+
+  var YEAR = 2026;
+  var NAMES = [["mariano","MARIANO"],["carolina","CAROLINA"],["belen","BELEN"]];
+  function normTxt(s){ return String(s==null?"":s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toUpperCase(); }
+  function personFor(rows,col){
+    var cands=[];
+    for(var r=0;r<Math.min(6,rows.length);r++){
+      (rows[r]||[]).forEach(function(v,c){
+        if(typeof v!=="string") return;
+        var t=normTxt(v);
+        NAMES.forEach(function(n){ if(t.indexOf(n[1])>=0) cands.push({id:n[0],col:c}); });
+      });
+    }
+    var left=cands.filter(function(k){return k.col<=col;});
+    if(left.length){ left.sort(function(a,b){return b.col-a.col;}); return left[0].id; }
+    if(cands.length){ cands.sort(function(a,b){return a.col-b.col;}); return cands[0].id; }
+    return null;
+  }
+  function readWorkbook(wb){
+    var sn=wb.SheetNames.filter(function(n){return n.indexOf(String(YEAR))>=0;})[0]||wb.SheetNames[0];
+    var rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:true});
+    var out=[];
+    for(var r=0;r<rows.length;r++){
+      var row=rows[r]||[];
+      for(var c=0;c<row.length;c++){
+        if(!/rectateg/i.test(String(row[c]==null?"":row[c]))) continue;
+        var hr=-1;
+        for(var k=r+1;k<=r+3&&k<rows.length;k++){
+          var cell=(rows[k]||[])[c];
+          if(/total facturado/i.test(String(cell==null?"":cell))){ hr=k; break; }
+        }
+        if(hr<0) continue;
+        var vals=[];
+        for(var i=1;i<=12;i++){ var v=(rows[hr+i]||[])[c+1]; vals.push(typeof v==="number"?v:null); }
+        var id=personFor(rows,c);
+        if(id && !out.some(function(o){return o.id===id;})) out.push({id:id,vals:vals});
+      }
+    }
+    return out;
+  }
+  function line(t,bad){
+    var p=document.createElement("p"); p.className="hint"; p.style.margin="6px 0 0";
+    if(bad) p.style.color="var(--bad)";
+    p.textContent=t; $("uplmsg").appendChild(p);
+  }
+  $("file").addEventListener("change",async function(){
+    var inp=this, files=Array.prototype.slice.call(inp.files||[]);
+    $("uplmsg").innerHTML="";
+    if(!files.length) return;
+    if(typeof XLSX==="undefined"){ line("No se pudo cargar el lector de Excel. Revisá la conexión y recargá la página.",true); return; }
+    var changed=false;
+    for(var i=0;i<files.length;i++){
+      try{
+        var wb=XLSX.read(await files[i].arrayBuffer(),{type:"array"});
+        var res=readWorkbook(wb);
+        if(!res.length){ line("No encontré la tabla de facturación mensual en "+files[i].name+". Tiene que estar en la hoja "+YEAR+", bajo «Para Rectategorización».",true); continue; }
+        res.forEach(function(o){
+          var s=state.p[o.id]; if(!s) return;
+          s.months=o.vals.map(toStr); s.extra=toStr(0);
+          var tot=o.vals.reduce(function(a,v){return a+(v||0);},0);
+          var n=o.vals.filter(function(v){return v!==null;}).length;
+          line(person(o.id).name+": "+n+" meses leídos, total "+money(tot)+".");
+          changed=true;
+        });
+      }catch(e){ line("No pude leer "+files[i].name+".",true); }
+    }
+    inp.value="";
+    if(changed){ save(); renderAll(); line("Listo. Revisá los números de arriba. Si están bien, descargá el archivo actualizado para publicarlo."); }
+  });
+
+  function peopleLiteral(){
+    var parts=PEOPLE.map(function(x){
+      var s=state.p[x.id];
+      var months=s.months.map(function(v){
+        if(v===null||v===undefined||String(v).trim()==="") return "null";
+        return String(Math.round(parse(v)*100)/100);
+      });
+      return '    {id:"'+x.id+'", name:"'+x.name+'", cat:"'+s.cat+'", extra:'+(Math.round(parse(s.extra)*100)/100)+',\n     months:['+months.join(",")+']}';
+    });
+    return "[\n"+parts.join(",\n")+"\n  ]";
+  }
+  function buildHtml(){
+    var A="/*DATA"+"-START*/", B="/*DATA"+"-END*/";
+    var i=SRC.indexOf(A), j=SRC.indexOf(B);
+    if(i<0||j<i) return null;
+    var d=new Date(), p2=function(n){return ("0"+n).slice(-2);};
+    var stamp=d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+"-"+p2(d.getHours())+p2(d.getMinutes());
+    var fecha=d.getDate()+"/"+(d.getMonth()+1)+"/"+d.getFullYear();
+    var html=SRC.slice(0,i+A.length)+peopleLiteral()+SRC.slice(j);
+    html=html.replace(/var DATA_VERSION = "[^"]*";/,'var DATA_VERSION = "'+stamp+'";');
+    html=html.replace(/\((actualizaci[oó]n de|actualizado el) [^)]*\)/,"(actualizado el "+fecha+")");
+    return html;
+  }
+  async function saveFile(name,text){
+    try{
+      if(window.claude&&window.claude.use){
+        var dl=await window.claude.use("downloads");
+        if(dl){ await dl.save({filename:name,data:text}); return; }
+      }
+    }catch(e){ if(e&&e.code==="declined") return; }
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([text],{type:"text/html"}));
+    a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+  }
+  $("dl").addEventListener("click",function(){
+    var h=buildHtml();
+    if(!h){ line("No pude armar el archivo desde este dispositivo.",true); return; }
+    saveFile("index.html",h);
+    line("Archivo generado. Subilo a GitHub reemplazando index.html y Vercel lo publica solo.");
+  });
+
+  var THEME_KEY="sintacc-theme";
+  function effectiveDark(){
+    var t=document.documentElement.getAttribute("data-theme");
+    if(t) return t==="dark";
+    return !!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+  function paintTheme(){ $("theme").textContent=effectiveDark()?"☀️ Claro":"🌙 Oscuro"; }
+  try{ var tt=localStorage.getItem(THEME_KEY); if(tt==="dark"||tt==="light") document.documentElement.setAttribute("data-theme",tt); }catch(e){}
+  $("theme").addEventListener("click",function(){
+    var t=effectiveDark()?"light":"dark";
+    document.documentElement.setAttribute("data-theme",t);
+    try{ localStorage.setItem(THEME_KEY,t); }catch(e){}
+    paintTheme();
+  });
+  paintTheme();
+
+  initProj();
+  renderAll();
+})();
+</script>
+</body>
+</html>
